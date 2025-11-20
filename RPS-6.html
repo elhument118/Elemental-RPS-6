@@ -1,0 +1,185 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+  <meta charset="UTF-8">
+  <title>RPS-6 게임</title>
+  <style>
+    body {
+      font-family: Arial, sans-serif;
+      text-align: center;
+      margin-top: 30px;
+      background: #f9f9f9;
+    }
+    h1 {
+      font-size: 2em;
+      margin-bottom: 10px;
+    }
+    button.mode {
+      margin: 5px;
+      padding: 10px 20px;
+      font-size: 16px;
+      cursor: pointer;
+      border-radius: 8px;
+      border: none;
+      background: #333;
+      color: #fff;
+    }
+    .element-btn {
+      width: 100px;
+      height: 100px;
+      margin: 10px;
+      border-radius: 50%;
+      border: none;
+      font-size: 18px;
+      font-weight: bold;
+      color: white;
+      cursor: pointer;
+      transition: transform 0.2s;
+    }
+    .element-btn:hover {
+      transform: scale(1.1);
+    }
+    .water { background: #4285f4; color: black; }   /* 파랑 */
+    .fire { background: #ea4335; color: black; }    /* 빨강 */
+    .thunder { background: #fbbc04; color: black; } /* 노랑 */
+    .wood { background: #34a853; color: black; }    /* 초록 */
+    .earth { background: #ff6d01; color: black; }   /* 주황 */
+    .wind { background: #46bdc6; color: black; }    /* 청록 */
+
+    #gameArea { margin-top: 20px; }
+    #result {
+      margin-top: 20px;
+      font-size: 22px;
+      font-weight: bold;
+    }
+
+    /* 다시 하기 버튼 */
+    #restartBtn {
+      display: none; /* 처음엔 숨김 */
+      margin-top: 20px;
+      width: 60px;
+      height: 60px;
+      border-radius: 50%;
+      border: 2px solid #333;
+      background: #fff;
+      color: #333;
+      font-size: 14px;
+      font-weight: bold;
+      cursor: pointer;
+      transition: transform 0.2s;
+    }
+    #restartBtn:hover {
+      transform: scale(1.1);
+    }
+  </style>
+</head>
+<body>
+  <h1>🌊🔥⚡🌳⛰️🌪️ RPS-6</h1>
+  <p>게임 모드를 선택하세요:</p>
+  <button class="mode" onclick="startSingle()">싱글 (vs 컴퓨터)</button>
+  <button class="mode" onclick="startTwoPlayer()">2인전 (vs 친구)</button>
+
+  <div id="gameArea"></div>
+  <p id="result"></p>
+  <button id="restartBtn" onclick="restartGame()">↻</button>
+
+  <script>
+    const elements = [
+      {name:"물 🌊", class:"water"},
+      {name:"불 🔥", class:"fire"},
+      {name:"전기 ⚡", class:"thunder"},
+      {name:"나무 🌳", class:"wood"},
+      {name:"흙 ⛰️", class:"earth"},
+      {name:"바람 🌪️", class:"wind"}
+    ];
+    const chart = [
+      ["D","W","L","L","W","D"], // 물
+      ["L","D","W","L","L","W"], // 불
+      ["W","L","D","W","L","W"], // 전기
+      ["W","W","L","D","L","L"], // 나무
+      ["L","W","W","W","D","L"], // 흙
+      ["D","L","L","W","W","D"]  // 바람
+    ];
+
+    let mode = "";          
+    let player1Choice = -1; 
+
+    function makeButtons(callback) {
+      const div = document.createElement("div");
+      elements.forEach((el, i) => {
+        const btn = document.createElement("button");
+        btn.textContent = el.name;
+        btn.className = "element-btn " + el.class;
+        btn.onclick = () => callback(i);
+        div.appendChild(btn);
+      });
+      return div;
+    }
+
+    function startSingle() {
+      mode = "single";
+      document.getElementById("gameArea").innerHTML = "";
+      document.getElementById("result").textContent = "";
+      document.getElementById("restartBtn").style.display = "none";
+
+      const div = document.createElement("div");
+      div.innerHTML = "<h2>싱글 모드: 속성을 선택하세요</h2>";
+      div.appendChild(makeButtons(playSingle));
+      document.getElementById("gameArea").appendChild(div);
+    }
+
+    function playSingle(playerIndex) {
+      const computerIndex = Math.floor(Math.random() * 6);
+      showResult(playerIndex, computerIndex, "컴퓨터");
+    }
+
+    function startTwoPlayer() {
+      mode = "two";
+      player1Choice = -1;
+      document.getElementById("gameArea").innerHTML = "";
+      document.getElementById("result").textContent = "";
+      document.getElementById("restartBtn").style.display = "none";
+
+      const div = document.createElement("div");
+      div.innerHTML = "<h2>2인전 모드: 플레이어1 차례 (선택 후 화면을 넘겨주세요)</h2>";
+      div.appendChild(makeButtons(selectPlayer1));
+      document.getElementById("gameArea").appendChild(div);
+    }
+
+    function selectPlayer1(choice) {
+      player1Choice = choice;
+      document.getElementById("gameArea").innerHTML = "";
+      const div = document.createElement("div");
+      div.innerHTML = "<h2>2인전 모드: 플레이어2 차례</h2>";
+      div.appendChild(makeButtons(selectPlayer2));
+      document.getElementById("gameArea").appendChild(div);
+    }
+
+    function selectPlayer2(choice) {
+      showResult(player1Choice, choice, "플레이어2");
+    }
+
+    function showResult(p1, p2, opponentName) {
+      const resultCode = chart[p1][p2];
+      let resultText = `플레이어1: ${elements[p1].name} vs ${opponentName}: ${elements[p2].name} → `;
+
+      if (resultCode === "W") {
+        resultText += "🎉 플레이어1 승리!";
+      } else if (resultCode === "L") {
+        resultText += `🎉 ${opponentName} 승리!`;
+      } else {
+        resultText += "🤝 무승부!";
+      }
+
+      document.getElementById("result").textContent = resultText;
+      document.getElementById("restartBtn").style.display = "inline-block";
+    }
+
+    function restartGame() {
+      document.getElementById("gameArea").innerHTML = "";
+      document.getElementById("result").textContent = "";
+      document.getElementById("restartBtn").style.display = "none";
+    }
+  </script>
+</body>
+</html>
